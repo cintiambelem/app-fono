@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Prontuário Fono</string>
+
+    <string name="tab_agenda">Agenda</string>
+    <string name="tab_patients">Pacientes</string>
+    <string name="tab_finance">Financeiro</string>
+    <string name="tab_settings">Ajustes</string>
+
+    <string name="back">Voltar</string>
+    <string name="save">Salvar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="confirm">Confirmar</string>
+    <string name="delete">Excluir</string>
+    <string name="ok">OK</string>
+    <string name="required_field">Campo obrigatório</string>
+    <string name="cannot_undo">Esta ação não pode ser desfeita.</string>
+
+    <string name="today">Hoje</string>
+    <string name="previous_week">Semana anterior</string>
+    <string name="next_week">Próxima semana</string>
+    <string name="week_range">%1$s a %2$s</string>
+    <string name="agenda_empty">Nenhuma sessão nesta semana.</string>
+
+    <string name="patient">Paciente</string>
+    <string name="new_patient">Novo paciente</string>
+    <string name="edit_patient">Editar paciente</string>
+    <string name="search_patient">Buscar paciente</string>
+    <string name="show_archived">Arquivados</string>
+    <string name="patients_empty">Nenhum paciente encontrado.</string>
+    <string name="patient_billing_summary">%1$s · %2$s</string>
+    <string name="full_name">Nome completo</string>
+    <string name="birth_date">Nascimento (dd/mm/aaaa)</string>
+    <string name="invalid_date">Use o formato dd/mm/aaaa</string>
+    <string name="guardian_name">Responsável</string>
+    <string name="phone">Telefone</string>
+    <string name="cpf_optional">CPF (opcional)</string>
+    <string name="session_price">Valor da sessão (R$)</string>
+    <string name="invalid_price">Informe um valor, como 120,00</string>
+    <string name="billing_mode">Pagamento via Pix</string>
+    <string name="billing_per_session">A cada sessão</string>
+    <string name="billing_monthly">Total no mês seguinte</string>
+    <string name="clinical_notes">Observações clínicas</string>
+    <string name="archive">Arquivar paciente</string>
+    <string name="unarchive">Reativar paciente</string>
+
+    <string name="balance_total">Saldo devedor</string>
+    <string name="balance_due">A receber agora</string>
+    <string name="balance_upcoming">Vence no mês seguinte</string>
+    <string name="upcoming_amount">%1$s vencem no mês seguinte</string>
+    <string name="finance_empty">Nenhum paciente com saldo devedor.</string>
+    <string name="open_months">Meses em aberto</string>
+    <string name="open_month_summary">%1$d sessão(ões) · %2$s</string>
+    <string name="settle">Quitar</string>
+    <string name="paid_on">Pago em %1$s</string>
+    <string name="owes">Deve %1$s</string>
+
+    <string name="sessions">Sessões</string>
+    <string name="sessions_empty">Nenhuma sessão registrada.</string>
+    <string name="new_session">Nova sessão</string>
+    <string name="schedule">Agendar sessão</string>
+    <string name="reschedule_or_edit">Remarcar ou editar</string>
+    <string name="rescheduled_from">Remarcada de %1$s</string>
+    <string name="duration_minutes">Duração (minutos)</string>
+    <string name="invalid_duration">Informe entre 5 e 480 minutos</string>
+    <string name="repeat_weeks">Repetir por quantas semanas</string>
+    <string name="invalid_weeks">Informe entre 1 e 52 semanas</string>
+    <string name="conflict_title">Já existe sessão neste horário</string>
+    <string name="schedule_anyway">Agendar mesmo assim</string>
+    <string name="delete_session">Excluir sessão</string>
+    <string name="delete_session_warning">A evolução, os anexos e o pagamento desta sessão serão apagados. Esta ação não pode ser desfeita.</string>
+
+    <string name="status">Situação</string>
+    <string name="status_scheduled">Agendada</string>
+    <string name="status_attended">Realizada</string>
+    <string name="status_missed_charged">Falta cobrada</string>
+    <string name="status_missed_waived">Falta não cobrada</string>
+    <string name="status_cancelled">Cancelada</string>
+
+    <string name="payment_date">Data do pagamento</string>
+    <string name="register_payment">Registrar pagamento</string>
+    <string name="remove_payment">Remover pagamento</string>
+    <string name="payment_unavailable">O pagamento fica disponível quando a sessão é realizada ou a falta é cobrada.</string>
+
+    <string name="evolution">Evolução da sessão</string>
+    <string name="attachments_optional">Anexos (opcional)</string>
+    <string name="take_photo">Tirar foto</string>
+    <string name="choose_photo">Escolher foto</string>
+    <string name="record_audio">Gravar áudio</string>
+    <string name="stop_recording">Parar gravação</string>
+    <string name="choose_audio">Escolher áudio</string>
+    <string name="photo">Foto da sessão</string>
+    <string name="play_audio">Ouvir áudio de %1$s</string>
+    <string name="stop_audio">Parar áudio de %1$s</string>
+    <string name="delete_attachment">Excluir anexo</string>
+    <string name="attachment_failed">Não foi possível salvar o anexo.</string>
+    <string name="recording_failed">Não foi possível gravar o áudio.</string>
+    <string name="playback_failed">Não foi possível tocar o áudio.</string>
+
+    <string name="reminders">Lembretes</string>
+    <string name="reminder_channel">Lembretes de sessão</string>
+    <string name="reminder_title">Sessão às %1$s</string>
+    <string name="reminder_public_title">Compromisso às %1$s</string>
+    <string name="reminder_lead">Avisar com antecedência de</string>
+    <string name="lead_15_minutes">15 minutos</string>
+    <string name="lead_30_minutes">30 minutos</string>
+    <string name="lead_1_hour">1 hora</string>
+    <string name="lead_2_hours">2 horas</string>
+    <string name="lead_1_day">1 dia</string>
+    <string name="notifications_blocked">As notificações estão bloqueadas. Você não receberá lembretes.</string>
+    <string name="open_notification_settings">Permitir notificações</string>
+
+    <string name="report_header">Cabeçalho do PDF</string>
+    <string name="professional_name">Seu nome e registro profissional</string>
+
+    <string name="backup">Backup</string>
+    <string name="backup_explanation">O arquivo reúne pacientes, sessões, fotos e áudios. Ao exportar, escolha o Google Drive como destino.</string>
+    <string name="export_backup">Exportar backup</string>
+    <string name="restore_backup">Restaurar backup</string>
+    <string name="protect_backup">Proteger o backup com senha?</string>
+    <string name="protect_backup_explanation">O arquivo contém dados de saúde e sairá do celular. Com senha, ele só abre neste aplicativo. Guarde a senha: sem ela não é possível recuperar os dados.</string>
+    <string name="password">Senha</string>
+    <string name="password_hint">Senha (mínimo de 8 caracteres)</string>
+    <string name="repeat_password">Repita a senha</string>
+    <string name="export_protected">Exportar com senha</string>
+    <string name="export_unprotected">Exportar sem senha</string>
+    <string name="backup_password">Este backup tem senha</string>
+    <string name="restore_warning">Todos os dados atuais do aplicativo serão substituídos pelos dados do backup.</string>
+    <string name="replace_data">Substituir dados</string>
+    <string name="backup_done">Backup exportado.</string>
+    <string name="backup_failed">Não foi possível exportar o backup.</string>
+    <string name="restore_failed">Não foi possível restaurar o backup.</string>
+    <string name="wrong_password">Senha incorreta ou arquivo corrompido.</string>
+    <string name="invalid_backup">Este arquivo não é um backup válido.</string>
+
+    <string name="generate_pdf">Gerar PDF</string>
+    <string name="share_pdf">Compartilhar PDF</string>
+    <string name="pdf_choose_period">Período do relatório</string>
+    <string name="pdf_all_period">Todo o período</string>
+    <string name="pdf_file_name">relatorio-sessoes-%1$s.pdf</string>
+    <string name="pdf_title">Relatório de sessões</string>
+    <string name="pdf_patient">Paciente</string>
+    <string name="pdf_period">Período</string>
+    <string name="pdf_issued_on">Emitido em</string>
+    <string name="pdf_attended_total">Sessões realizadas</string>
+    <string name="pdf_attended_days">Dias de atendimento</string>
+    <string name="pdf_charged_misses">Faltas cobradas</string>
+    <string name="pdf_charged_total">Total cobrado</string>
+    <string name="pdf_paid_total">Total pago</string>
+    <string name="pdf_open_total">Saldo devedor</string>
+    <string name="pdf_column_number">Nº</string>
+    <string name="pdf_column_date">Data</string>
+    <string name="pdf_column_time">Hora</string>
+    <string name="pdf_column_status">Situação</string>
+    <string name="pdf_column_price">Valor</string>
+    <string name="pdf_column_paid_on">Pago em</string>
+    <string name="pdf_page">Página %1$d</string>
+</resources>
