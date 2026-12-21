@@ -2,6 +2,7 @@ package com.fonoprontuario.app.domain
 
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.Period
 
 enum class BillingMode { PER_SESSION, MONTHLY }
 
@@ -26,7 +27,9 @@ data class Patient(
     val billingMode: BillingMode,
     val clinicalNotes: String = "",
     val archived: Boolean = false,
-)
+) {
+    fun ageOn(date: LocalDate): Period? = birthDate?.takeIf { it <= date }?.until(date)
+}
 
 data class Session(
     val id: Long = 0,
@@ -58,3 +61,9 @@ data class Attachment(
     val fileName: String,
     val createdAt: LocalDateTime,
 )
+
+/** First letters of the first and last names, such as "AM" for "Ana Beatriz Moura". */
+fun initialsOf(fullName: String): String {
+    val names = fullName.split(' ').filter(String::isNotBlank)
+    return listOfNotNull(names.firstOrNull(), names.drop(1).lastOrNull()).joinToString("") { it.take(1).uppercase() }
+}

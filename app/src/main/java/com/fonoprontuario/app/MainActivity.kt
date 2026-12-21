@@ -2,14 +2,20 @@ package com.fonoprontuario.app
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fonoprontuario.app.ui.FonoApp
 import com.fonoprontuario.app.ui.FonoTheme
+import com.fonoprontuario.app.ui.isDark
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
@@ -27,7 +33,14 @@ class MainActivity : ComponentActivity() {
         }
         val container = (application as FonoApplication).container
         setContent {
-            FonoTheme { FonoApp(container, requestedSessionId) }
+            val themeMode by container.settings.themeMode.collectAsStateWithLifecycle()
+            val darkTheme = themeMode.isDark()
+            // The system bar icons follow the theme chosen in the app, which may differ from the system one.
+            LaunchedEffect(darkTheme) {
+                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
+            FonoTheme(darkTheme) { FonoApp(container, requestedSessionId) }
         }
     }
 

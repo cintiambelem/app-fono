@@ -1,30 +1,35 @@
 package com.fonoprontuario.app.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -44,6 +49,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -77,6 +83,10 @@ class AgendaViewModel(sessionRepository: SessionRepository) : ViewModel() {
         LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 }
 
+/** Position of the first item of today, or of the next day with sessions, counting one header per day. */
+private fun Map<LocalDate, List<SessionWithPatient>>.indexOfDay(today: LocalDate): Int =
+    if (keys.none { it >= today }) 0 else filterKeys { it < today }.values.sumOf { it.size + 1 }
+
 @Composable
 fun AgendaScreen(
     container: AppContainer,
@@ -86,57 +96,114 @@ fun AgendaScreen(
 ) {
     val viewModel = viewModel { AgendaViewModel(container.sessionRepository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val today = LocalDate.now()
+    val days = state.days
+
+    // The saved week avoids losing the position when the user comes back from a session.
+    var positionedWeek by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.weekStart, days != null) {
+        if (days != null && positionedWeek != state.weekStart.toString()) {
+            positionedWeek = state.weekStart.toString()
+            listState.scrollToItem(if (today in state.weekStart..state.weekEnd) days.indexOfDay(today) else 0)
+        }
+    }
 
     Scaffold(
         topBar = {
             FonoTopBar(stringResource(R.string.tab_agenda)) {
-                TextButton(onClick = viewModel::goToToday) { Text(stringResource(R.string.today)) }
+                TextButton(
+                    onClick = {
+                        viewModel.goToToday()
+                        if (days != null && today in state.weekStart..state.weekEnd) {
+                            scope.launch { listState.animateScrollToItem(days.indexOfDay(today)) }
+                        }
+                    },
+                ) { Text(stringResource(R.string.today)) }
             }
         },
         bottomBar = bottomBar,
         floatingActionButton = {
-            FloatingActionButton(onClick = onNewSession) {
-                Icon(Icons.Filled.Add, stringResource(R.string.new_session))
-            }
+            ExtendedFloatingActionButton(
+                onClick = onNewSession,
+                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                text = { Text(stringResource(R.string.new_session)) },
+            )
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { viewModel.moveWeeks(-1) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_week))
-                }
-                Text(
-                    stringResource(R.string.week_range, state.weekStart.formatted(), state.weekEnd.formatted()),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                IconButton(onClick = { viewModel.moveWeeks(1) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_week))
+            WeekSelector(state, onMove = viewModel::moveWeeks)
+            if (days == null) return@Column
+            if (days.isEmpty()) EmptyMessage(R.string.agenda_empty, R.drawable.ic_calendar)
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = Spacing.screen,
+                    end = Spacing.screen,
+                    bottom = Spacing.belowList,
+                ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.compact),
+            ) {
+                days.forEach { (day, sessions) ->
+                    item(key = day.toString()) { DayHeader(day, isToday = day == today) }
+                    items(sessions, key = { it.session.id }) { item ->
+                        SessionCard(item, onClick = { onOpenSession(item.session.id) })
+                    }
                 }
             }
-            val days = state.days ?: return@Column
-            if (days.isEmpty()) EmptyMessage(R.string.agenda_empty)
-            LazyColumn {
-                days.forEach { (day, sessions) ->
-                    item(key = day.toString()) {
-                        Text(
-                            day.formattedDayHeader(),
-                            Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    items(sessions, key = { it.session.id }) { item ->
-                        ListItem(
-                            headlineContent = { Text(item.patientName) },
-                            supportingContent = { Text(stringResource(item.session.status.labelRes)) },
-                            leadingContent = {
-                                Text(item.session.startsAt.formattedTime(), style = MaterialTheme.typography.titleMedium)
-                            },
-                            modifier = Modifier.clickable { onOpenSession(item.session.id) },
-                        )
-                    }
-                }
+        }
+    }
+}
+
+@Composable
+private fun WeekSelector(state: AgendaState, onMove: (Long) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = { onMove(-1) }) {
+            Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.previous_week))
+        }
+        Text(
+            stringResource(R.string.week_range, state.weekStart.formatted(), state.weekEnd.formatted()),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        IconButton(onClick = { onMove(1) }) {
+            Icon(painterResource(R.drawable.ic_next), stringResource(R.string.next_week))
+        }
+    }
+}
+
+@Composable
+private fun DayHeader(day: LocalDate, isToday: Boolean) {
+    val header = day.formattedDayHeader()
+    Text(
+        if (isToday) stringResource(R.string.today_header, header) else header,
+        Modifier.padding(top = Spacing.medium).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun SessionCard(item: SessionWithPatient, onClick: () -> Unit) {
+    AppCard(onClick = onClick, contentPadding = PaddingValues(Spacing.medium)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            Column {
+                Text(item.session.startsAt.formattedTime(), style = MaterialTheme.typography.titleMedium.tabular())
+                Text(
+                    stringResource(R.string.duration_summary, item.session.durationMinutes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Text(item.patientName, style = MaterialTheme.typography.bodyLarge)
+                StatusBadge(item.session.status)
             }
         }
     }

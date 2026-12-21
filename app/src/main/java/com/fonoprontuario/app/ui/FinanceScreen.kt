@@ -1,25 +1,25 @@
 package com.fonoprontuario.app.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fonoprontuario.app.AppContainer
 import com.fonoprontuario.app.R
+import com.fonoprontuario.app.domain.Balance
 import com.fonoprontuario.app.domain.PatientBalance
 import com.fonoprontuario.app.domain.calculateBalance
 import com.fonoprontuario.app.domain.formatCents
@@ -47,31 +47,50 @@ fun FinanceScreen(container: AppContainer, bottomBar: @Composable () -> Unit, on
         bottomBar = bottomBar,
     ) { padding ->
         val items = balances ?: return@Scaffold
-        LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp)) {
+        LazyColumn(
+            Modifier.padding(padding),
+            contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.compact),
+        ) {
             item {
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Column(Modifier.padding(16.dp)) {
-                        LabelledValue(R.string.balance_total, formatCents(items.sumOf { it.balance.totalCents }))
-                        LabelledValue(R.string.balance_due, formatCents(items.sumOf { it.balance.dueCents }))
-                        LabelledValue(R.string.balance_upcoming, formatCents(items.sumOf { it.balance.upcomingCents }))
-                    }
-                }
-            }
-            if (items.isEmpty()) item { EmptyMessage(R.string.finance_empty) }
-            items(items, key = { it.patient.id }) { (patient, balance) ->
-                ListItem(
-                    headlineContent = { Text(patient.fullName) },
-                    supportingContent = {
-                        if (balance.upcomingCents > 0) {
-                            Text(stringResource(R.string.upcoming_amount, formatCents(balance.upcomingCents)))
-                        }
-                    },
-                    trailingContent = {
-                        Text(formatCents(balance.totalCents), style = MaterialTheme.typography.titleMedium)
-                    },
-                    modifier = Modifier.clickable { onOpenPatient(patient.id) },
+                BalanceCard(
+                    Balance(
+                        dueCents = items.sumOf { it.balance.dueCents },
+                        upcomingCents = items.sumOf { it.balance.upcomingCents },
+                    ),
+                    Modifier.padding(bottom = Spacing.small),
                 )
             }
+            if (items.isEmpty()) {
+                item { EmptyMessage(R.string.finance_empty, R.drawable.ic_check_circle) }
+            }
+            items(items, key = { it.patient.id }) { item ->
+                DebtorCard(item, onClick = { onOpenPatient(item.patient.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebtorCard(item: PatientBalance, onClick: () -> Unit) {
+    val (patient, balance) = item
+    AppCard(onClick = onClick, contentPadding = PaddingValues(Spacing.medium)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Avatar(patient.id, patient.fullName)
+            Column(Modifier.weight(1f)) {
+                Text(patient.fullName, style = MaterialTheme.typography.titleMedium)
+                if (balance.upcomingCents > 0) {
+                    Text(
+                        stringResource(R.string.upcoming_amount, formatCents(balance.upcomingCents)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Text(formatCents(balance.totalCents), style = MaterialTheme.typography.titleMedium.tabular())
         }
     }
 }

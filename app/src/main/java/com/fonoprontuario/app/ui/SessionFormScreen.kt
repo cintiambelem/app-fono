@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,10 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,6 +43,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 private const val DEFAULT_DURATION_MINUTES = 45
+
+/** Above this system font scale, a date no longer fits in half of the screen. */
+private const val STACKED_FONT_SCALE = 1.3f
 private val DURATION_RANGE = 5..480
 private val WEEKS_RANGE = 1..52
 
@@ -58,6 +60,10 @@ data class SessionForm(
 ) {
     val durationMinutes: Int? get() = duration.toIntOrNull()?.takeIf { it in DURATION_RANGE }
     val weekCount: Int? get() = weeks.toIntOrNull()?.takeIf { it in WEEKS_RANGE }
+    val hasValidPrice: Boolean get() = parseCents(price) != null
+
+    fun isValid(isEditing: Boolean): Boolean =
+        patient != null && durationMinutes != null && hasValidPrice && (isEditing || weekCount != null)
 }
 
 class SessionFormViewModel(
@@ -156,62 +162,73 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
                 onBack = onDone,
             )
         },
+        bottomBar = {
+            SaveBar(
+                showInvalidNotice = showErrors && !form.isValid(viewModel.isEditing),
+                onSave = { viewModel.save(false, onDone) },
+            )
+        },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.screen),
         ) {
-            if (viewModel.isEditing) {
-                LabelledValue(R.string.patient, form.patient?.fullName.orEmpty())
-            } else {
-                SelectField(
-                    label = R.string.patient,
-                    selected = form.patient?.fullName.orEmpty(),
-                    options = viewModel.patients,
-                    optionLabel = { it.fullName },
-                    onSelect = viewModel::selectPatient,
-                    error = R.string.required_field.takeIf { showErrors && form.patient == null },
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) {
-                    Text(form.date.formatted())
+            SectionCard(R.string.patient, R.drawable.ic_patient) {
+                val patient = form.patient
+                if (!viewModel.isEditing) {
+                    SelectField(
+                        label = R.string.patient,
+                        selected = patient?.fullName.orEmpty(),
+                        options = viewModel.patients,
+                        optionLabel = { it.fullName },
+                        onSelect = viewModel::selectPatient,
+                        error = R.string.required_field.takeIf { showErrors && patient == null },
+                    )
+                } else if (patient != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Avatar(patient.id, patient.fullName)
+                        Text(patient.fullName, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
-                OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
-                    Text(form.date.atTime(form.time).formattedTime())
-                }
             }
-            FormField(
-                form.duration,
-                { viewModel.form = form.copy(duration = it) },
-                R.string.duration_minutes,
-                keyboardType = KeyboardType.Number,
-                error = R.string.invalid_duration.takeIf { showErrors && form.durationMinutes == null },
-            )
-            FormField(
-                form.price,
-                { viewModel.form = form.copy(price = it) },
-                R.string.session_price,
-                keyboardType = KeyboardType.Decimal,
-                error = R.string.invalid_price.takeIf { showErrors && parseCents(form.price) == null },
-                enabled = !form.priceLocked,
-            )
-            if (!viewModel.isEditing) {
+
+            SectionCard(R.string.section_schedule, R.drawable.ic_calendar) {
+                ScheduleFields(form, onPickDate = { pickingDate = true }, onPickTime = { pickingTime = true })
                 FormField(
-                    form.weeks,
-                    { viewModel.form = form.copy(weeks = it) },
-                    R.string.repeat_weeks,
+                    form.duration,
+                    { viewModel.form = form.copy(duration = it) },
+                    R.string.duration_minutes,
                     keyboardType = KeyboardType.Number,
-                    error = R.string.invalid_weeks.takeIf { showErrors && form.weekCount == null },
+                    error = R.string.invalid_duration.takeIf { showErrors && form.durationMinutes == null },
                 )
+                if (!viewModel.isEditing) {
+                    FormField(
+                        form.weeks,
+                        { viewModel.form = form.copy(weeks = it) },
+                        R.string.repeat_weeks,
+                        keyboardType = KeyboardType.Number,
+                        error = R.string.invalid_weeks.takeIf { showErrors && form.weekCount == null },
+                    )
+                }
             }
-            Button(onClick = { viewModel.save(false, onDone) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save))
+
+            SectionCard(R.string.section_billing, R.drawable.ic_finance) {
+                FormField(
+                    form.price,
+                    { viewModel.form = form.copy(price = it) },
+                    R.string.session_price,
+                    keyboardType = KeyboardType.Decimal,
+                    error = R.string.invalid_price.takeIf { showErrors && !form.hasValidPrice },
+                    hint = R.string.price_locked.takeIf { form.priceLocked },
+                    enabled = !form.priceLocked,
+                )
             }
         }
     }
@@ -246,5 +263,24 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
             onConfirm = { viewModel.save(true, onDone) },
             onDismiss = viewModel::dismissConflicts,
         )
+    }
+}
+
+@Composable
+private fun ScheduleFields(form: SessionForm, onPickDate: () -> Unit, onPickTime: () -> Unit) {
+    val date: @Composable (Modifier) -> Unit = {
+        PickerField(R.string.date, form.date.formatted(), R.drawable.ic_calendar, onPickDate, it)
+    }
+    val time: @Composable (Modifier) -> Unit = {
+        PickerField(R.string.time, form.date.atTime(form.time).formattedTime(), R.drawable.ic_clock, onPickTime, it)
+    }
+    if (LocalDensity.current.fontScale > STACKED_FONT_SCALE) {
+        date(Modifier.fillMaxWidth())
+        time(Modifier.fillMaxWidth())
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            date(Modifier.weight(1.4f))
+            time(Modifier.weight(1f))
+        }
     }
 }
