@@ -5,21 +5,27 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,10 +35,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fonoprontuario.app.AppContainer
@@ -72,55 +82,62 @@ fun PatientScreen(
     Scaffold(
         topBar = {
             FonoTopBar(current?.fullName.orEmpty(), onBack) {
-                IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_patient)) }
+                IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_patient)) }
             }
         },
     ) { padding ->
         if (current == null) return@Scaffold
-        LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp)) {
+        LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = Spacing.large)) {
             item {
-                PatientSummary(current, sessions)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onNewSession, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.schedule))
-                    }
-                    OutlinedButton(onClick = { choosingPeriod = true }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.generate_pdf))
+                Column(
+                    Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+                ) {
+                    BalanceCard(calculateBalance(sessions, current.billingMode, LocalDate.now()))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                        ActionButton(
+                            R.string.schedule,
+                            rememberVectorPainter(Icons.Filled.Add),
+                            onNewSession,
+                            Modifier.weight(1f),
+                        )
+                        ActionButton(
+                            R.string.generate_pdf,
+                            painterResource(R.drawable.ic_pdf),
+                            onClick = { choosingPeriod = true },
+                            modifier = Modifier.weight(1f),
+                            emphasis = ButtonEmphasis.TONAL,
+                        )
                     }
                 }
             }
             val months = openMonths(sessions)
             if (months.isNotEmpty()) {
-                item { SectionTitle(R.string.open_months) }
+                item { SectionTitle(R.string.open_months, Modifier.padding(horizontal = Spacing.medium)) }
                 items(months, key = { "month-${it.month}" }) { month ->
-                    ListItem(
-                        headlineContent = { Text(month.month.formatted()) },
-                        supportingContent = {
-                            Text(
-                                stringResource(
-                                    R.string.open_month_summary,
-                                    month.sessionIds.size,
-                                    formatCents(month.totalCents),
-                                ),
-                            )
-                        },
-                        trailingContent = {
-                            TextButton(onClick = { payingMonth = month }) { Text(stringResource(R.string.settle)) }
-                        },
-                    )
+                    OpenMonthRow(month, onSettle = { payingMonth = month })
                 }
             }
-            item { SectionTitle(R.string.sessions) }
-            if (sessions.isEmpty()) item { EmptyMessage(R.string.sessions_empty) }
+            item { SectionTitle(R.string.sessions, Modifier.padding(horizontal = Spacing.medium)) }
+            if (sessions.isEmpty()) {
+                item { EmptyMessage(R.string.sessions_empty, rememberVectorPainter(Icons.Outlined.DateRange)) }
+            }
             items(sessions, key = { it.id }) { session ->
                 SessionRow(session, onClick = { onOpenSession(session.id) })
             }
             item {
-                TextButton(
-                    onClick = {
-                        scope.launch { container.patientRepository.setArchived(patientId, !current.archived) }
-                    },
-                ) { Text(stringResource(if (current.archived) R.string.unarchive else R.string.archive)) }
+                Column(Modifier.padding(horizontal = Spacing.medium)) {
+                    PatientDetails(current)
+                    ActionButton(
+                        if (current.archived) R.string.unarchive else R.string.archive,
+                        painterResource(if (current.archived) R.drawable.ic_unarchive else R.drawable.ic_archive),
+                        onClick = {
+                            scope.launch { container.patientRepository.setArchived(patientId, !current.archived) }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.large),
+                        emphasis = ButtonEmphasis.OUTLINED,
+                    )
+                }
             }
         }
     }
@@ -152,26 +169,39 @@ fun PatientScreen(
 }
 
 @Composable
-private fun PatientSummary(patient: Patient, sessions: List<Session>) {
-    val balance = calculateBalance(sessions, patient.billingMode, LocalDate.now())
-    Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            LabelledValue(R.string.balance_total, formatCents(balance.totalCents))
-            LabelledValue(R.string.balance_due, formatCents(balance.dueCents))
-            if (balance.upcomingCents > 0) {
-                LabelledValue(R.string.balance_upcoming, formatCents(balance.upcomingCents))
-            }
-            LabelledValue(R.string.session_price, formatCents(patient.sessionPriceCents))
-            LabelledValue(R.string.billing_mode, stringResource(patient.billingMode.labelRes))
-            patient.birthDate?.let { LabelledValue(R.string.birth_date, it.formatted()) }
-            if (patient.guardianName.isNotBlank()) LabelledValue(R.string.guardian_name, patient.guardianName)
-            if (patient.phone.isNotBlank()) LabelledValue(R.string.phone, patient.phone)
-            if (patient.clinicalNotes.isNotBlank()) {
-                SectionTitle(R.string.clinical_notes)
-                Text(patient.clinicalNotes)
-            }
-        }
+private fun PatientDetails(patient: Patient) {
+    SectionTitle(R.string.section_details)
+    LabelledValue(R.string.session_price, formatCents(patient.sessionPriceCents))
+    LabelledValue(R.string.billing_mode, stringResource(patient.billingMode.labelRes))
+    patient.birthDate?.let { LabelledValue(R.string.birth_date, it.formatted()) }
+    if (patient.guardianName.isNotBlank()) LabelledValue(R.string.guardian_name, patient.guardianName)
+    if (patient.phone.isNotBlank()) LabelledValue(R.string.phone, patient.phone)
+    if (patient.clinicalNotes.isNotBlank()) {
+        SectionTitle(R.string.clinical_notes)
+        Text(patient.clinicalNotes, style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+@Composable
+private fun OpenMonthRow(month: OpenMonth, onSettle: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(month.month.formatted()) },
+        supportingContent = {
+            Text(
+                pluralStringResource(
+                    R.plurals.open_month_summary,
+                    month.sessionIds.size,
+                    month.sessionIds.size,
+                    formatCents(month.totalCents),
+                ),
+            )
+        },
+        trailingContent = {
+            FilledTonalButton(onClick = onSettle, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+                Text(stringResource(R.string.settle))
+            }
+        },
+    )
 }
 
 @Composable
@@ -179,13 +209,17 @@ private fun SessionRow(session: Session, onClick: () -> Unit) {
     val paidOn = session.paidOn
     ListItem(
         headlineContent = { Text(session.startsAt.formattedDateTime()) },
-        supportingContent = { Text(stringResource(session.status.labelRes)) },
-        trailingContent = {
+        supportingContent = {
             when {
                 paidOn != null -> Text(stringResource(R.string.paid_on, paidOn.formatted()))
-                session.isOpenDebt -> Text(stringResource(R.string.owes, formatCents(session.priceCents)))
+                session.isOpenDebt -> Text(
+                    stringResource(R.string.owes, formatCents(session.priceCents)),
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+                else -> Text(formatCents(session.priceCents))
             }
         },
+        trailingContent = { StatusLabel(session.status) },
         modifier = Modifier.clickable(onClick = onClick),
     )
 }
@@ -197,17 +231,23 @@ private fun PeriodDialog(months: List<YearMonth>, onSelect: (YearMonth?) -> Unit
         title = { Text(stringResource(R.string.pdf_choose_period)) },
         text = {
             LazyColumn {
-                item {
-                    TextButton(onClick = { onSelect(null) }) { Text(stringResource(R.string.pdf_all_period)) }
-                }
+                item { PeriodOption(stringResource(R.string.pdf_all_period), onClick = { onSelect(null) }) }
                 items(months, key = YearMonth::toString) { month ->
-                    TextButton(onClick = { onSelect(month) }) { Text(month.formatted()) }
+                    PeriodOption(month.formatted(), onClick = { onSelect(month) })
                 }
             }
         },
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+@Composable
+private fun PeriodOption(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) { Text(label, style = MaterialTheme.typography.bodyLarge) }
 }
 
 private fun sharePdf(context: Context, file: File) {

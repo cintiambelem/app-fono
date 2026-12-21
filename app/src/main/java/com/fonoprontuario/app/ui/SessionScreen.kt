@@ -8,29 +8,37 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -46,9 +54,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
@@ -69,6 +83,7 @@ import com.fonoprontuario.app.media.AudioPlayer
 import com.fonoprontuario.app.media.AudioRecorder
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Composable
@@ -107,10 +122,10 @@ fun SessionScreen(
         topBar = {
             FonoTopBar(item?.session?.startsAt?.formattedDateTime().orEmpty(), onBack) {
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Filled.Edit, stringResource(R.string.reschedule_or_edit))
+                    Icon(Icons.Outlined.Edit, stringResource(R.string.reschedule_or_edit))
                 }
                 IconButton(onClick = { confirmingDelete = true }) {
-                    Icon(Icons.Filled.Delete, stringResource(R.string.delete_session))
+                    Icon(Icons.Outlined.Delete, stringResource(R.string.delete_session))
                 }
             }
         },
@@ -123,21 +138,23 @@ fun SessionScreen(
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = Spacing.medium)
+                .padding(bottom = Spacing.large),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            TextButton(onClick = { onOpenPatient(current.session.patientId) }) {
-                Text(current.patientName, style = MaterialTheme.typography.titleLarge)
-            }
-            current.session.rescheduledFrom?.let {
-                Text(stringResource(R.string.rescheduled_from, it.formattedDateTime()))
-            }
+            PatientLink(
+                name = current.patientName,
+                rescheduledFrom = current.session.rescheduledFrom,
+                onClick = { onOpenPatient(current.session.patientId) },
+            )
             StatusSection(current.session, viewModel::changeStatus)
             PaymentSection(current.session, viewModel::markPaid, viewModel::clearPayment)
+            SectionTitle(R.string.evolution)
             FormField(
                 value = viewModel.evolution.orEmpty(),
                 onValueChange = viewModel::changeEvolution,
-                label = R.string.evolution,
+                label = R.string.evolution_notes,
+                capitalization = KeyboardCapitalization.Sentences,
                 singleLine = false,
                 enabled = viewModel.evolution != null,
             )
@@ -154,7 +171,35 @@ fun SessionScreen(
                 confirmingDelete = false
                 viewModel.delete(onBack)
             },
+            destructive = true,
             onDismiss = { confirmingDelete = false },
+        )
+    }
+}
+
+@Composable
+private fun PatientLink(name: String, rescheduledFrom: LocalDateTime?, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.headlineSmall)
+            if (rescheduledFrom != null) {
+                Text(
+                    stringResource(R.string.rescheduled_from, rescheduledFrom.formattedDateTime()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -163,15 +208,28 @@ fun SessionScreen(
 @Composable
 private fun StatusSection(session: Session, onChange: (SessionStatus) -> Unit) {
     SectionTitle(R.string.status)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         SessionStatus.entries.forEach { status ->
+            val selected = session.status == status
             FilterChip(
-                selected = session.status == status,
+                selected = selected,
                 onClick = { onChange(status) },
                 label = { Text(stringResource(status.labelRes)) },
+                leadingIcon = if (selected) {
+                    { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                } else {
+                    null
+                },
                 enabled = !session.isPaid || status.billable,
             )
         }
+    }
+    if (session.isPaid) {
+        Text(
+            stringResource(R.string.status_locked),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -179,22 +237,30 @@ private fun StatusSection(session: Session, onChange: (SessionStatus) -> Unit) {
 private fun PaymentSection(session: Session, onPaid: (LocalDate) -> Unit, onClear: () -> Unit) {
     var pickingDate by remember { mutableStateOf(false) }
     val paidOn = session.paidOn
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            LabelledValue(R.string.session_price, formatCents(session.priceCents))
-            when {
-                paidOn != null -> {
-                    LabelledValue(R.string.payment_date, paidOn.formatted())
-                    TextButton(onClick = onClear) { Text(stringResource(R.string.remove_payment)) }
-                }
-                session.status.billable -> Button(onClick = { pickingDate = true }) {
-                    Text(stringResource(R.string.register_payment))
-                }
-                else -> Text(
-                    stringResource(R.string.payment_unavailable),
-                    style = MaterialTheme.typography.bodySmall,
+    SectionTitle(R.string.payment)
+    HighlightCard {
+        Text(formatCents(session.priceCents), style = MaterialTheme.typography.headlineSmall)
+        when {
+            paidOn != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.paid_on, paidOn.formatted()),
+                    Modifier.weight(1f).padding(start = Spacing.small),
                 )
+                TextButton(onClick = onClear) { Text(stringResource(R.string.remove_payment)) }
             }
+            session.status.billable -> ActionButton(
+                R.string.register_payment,
+                rememberVectorPainter(Icons.Filled.Check),
+                onClick = { pickingDate = true },
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium),
+            )
+            else -> Text(
+                stringResource(R.string.payment_unavailable),
+                Modifier.padding(top = Spacing.extraSmall),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
     if (pickingDate) {
@@ -209,7 +275,6 @@ private fun PaymentSection(session: Session, onPaid: (LocalDate) -> Unit, onClea
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AttachmentSection(viewModel: SessionViewModel, attachments: List<Attachment>) {
     val context = LocalContext.current
@@ -243,8 +308,10 @@ private fun AttachmentSection(viewModel: SessionViewModel, attachments: List<Att
     KeepScreenOn(viewModel.isRecording)
 
     SectionTitle(R.string.attachments_optional)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        ActionButton(
+            R.string.take_photo,
+            painterResource(R.drawable.ic_camera),
             onClick = {
                 val file = File(context.cacheDir, "camera").apply { mkdirs() }.resolve("${UUID.randomUUID()}.jpg")
                 cameraFilePath = file.path
@@ -254,43 +321,58 @@ private fun AttachmentSection(viewModel: SessionViewModel, attachments: List<Att
                     cameraFilePath = null
                 }
             },
-        ) { Text(stringResource(R.string.take_photo)) }
-        OutlinedButton(
+            modifier = Modifier.weight(1f),
+            emphasis = ButtonEmphasis.TONAL,
+        )
+        ActionButton(
+            R.string.choose_photo,
+            painterResource(R.drawable.ic_photo),
             onClick = {
                 pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
-        ) { Text(stringResource(R.string.choose_photo)) }
+            modifier = Modifier.weight(1f),
+            emphasis = ButtonEmphasis.OUTLINED,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         if (viewModel.isRecording) {
-            Button(onClick = viewModel::stopRecording) { Text(stringResource(R.string.stop_recording)) }
+            ActionButton(
+                R.string.stop_recording,
+                painterResource(R.drawable.ic_stop),
+                onClick = viewModel::stopRecording,
+                modifier = Modifier.weight(1f),
+            )
         } else {
-            OutlinedButton(onClick = { requestMicrophone.launch(Manifest.permission.RECORD_AUDIO) }) {
-                Text(stringResource(R.string.record_audio))
-            }
+            ActionButton(
+                R.string.record_audio,
+                painterResource(R.drawable.ic_mic),
+                onClick = { requestMicrophone.launch(Manifest.permission.RECORD_AUDIO) },
+                modifier = Modifier.weight(1f),
+                emphasis = ButtonEmphasis.TONAL,
+            )
         }
-        OutlinedButton(onClick = { pickAudio.launch("audio/*") }) { Text(stringResource(R.string.choose_audio)) }
+        ActionButton(
+            R.string.choose_audio,
+            painterResource(R.drawable.ic_audio_file),
+            onClick = { pickAudio.launch("audio/*") },
+            modifier = Modifier.weight(1f),
+            emphasis = ButtonEmphasis.OUTLINED,
+        )
     }
 
     attachments.forEach { attachment ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        AttachmentRow(
+            attachment = attachment,
+            file = viewModel.fileOf(attachment),
+            isPlaying = viewModel.playingId == attachment.id,
+            onOpen = {
                 when (attachment.type) {
-                    AttachmentType.PHOTO -> AsyncImage(
-                        model = viewModel.fileOf(attachment),
-                        contentDescription = stringResource(R.string.photo),
-                        modifier = Modifier
-                            .size(120.dp)
-                            .clickable { openPhoto(context, viewModel.fileOf(attachment)) },
-                    )
-                    AttachmentType.AUDIO -> TextButton(onClick = { viewModel.togglePlaying(attachment) }) {
-                        val label = if (viewModel.playingId == attachment.id) R.string.stop_audio else R.string.play_audio
-                        Text(stringResource(label, attachment.createdAt.formattedDateTime()))
-                    }
+                    AttachmentType.PHOTO -> openPhoto(context, viewModel.fileOf(attachment))
+                    AttachmentType.AUDIO -> viewModel.togglePlaying(attachment)
                 }
-            }
-            IconButton(onClick = { attachmentToDelete = attachment }) {
-                Icon(Icons.Filled.Delete, stringResource(R.string.delete_attachment))
-            }
-        }
+            },
+            onDelete = { attachmentToDelete = attachment },
+        )
     }
 
     attachmentToDelete?.let { attachment ->
@@ -302,8 +384,70 @@ private fun AttachmentSection(viewModel: SessionViewModel, attachments: List<Att
                 attachmentToDelete = null
                 viewModel.deleteAttachment(attachment)
             },
+            destructive = true,
             onDismiss = { attachmentToDelete = null },
         )
+    }
+}
+
+@Composable
+private fun AttachmentRow(
+    attachment: Attachment,
+    file: File,
+    isPlaying: Boolean,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val createdAt = attachment.createdAt.formattedDateTime()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .weight(1f)
+                .heightIn(min = 72.dp)
+                .clickable(role = Role.Button, onClick = onOpen),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            when (attachment.type) {
+                AttachmentType.PHOTO -> {
+                    AsyncImage(
+                        model = file,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    )
+                    Text(stringResource(R.string.photo_taken_at, createdAt), Modifier.weight(1f))
+                }
+                AttachmentType.AUDIO -> {
+                    Box(
+                        Modifier
+                            .size(64.dp)
+                            .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (isPlaying) {
+                                painterResource(R.drawable.ic_stop)
+                            } else {
+                                rememberVectorPainter(Icons.Filled.PlayArrow)
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    Text(
+                        stringResource(if (isPlaying) R.string.stop_audio else R.string.play_audio, createdAt),
+                        Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Outlined.Delete, stringResource(R.string.delete_attachment))
+        }
     }
 }
 

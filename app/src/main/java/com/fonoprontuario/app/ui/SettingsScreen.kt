@@ -8,8 +8,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -17,9 +19,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -29,8 +34,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -173,8 +180,9 @@ fun SettingsScreen(container: AppContainer, bottomBar: @Composable () -> Unit) {
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = Spacing.medium)
+                .padding(bottom = Spacing.large),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             SectionTitle(R.string.reminders)
             val selectedLead = ReminderLead.entries.find { it.minutes == viewModel.reminderLeadMinutes }
@@ -186,33 +194,41 @@ fun SettingsScreen(container: AppContainer, bottomBar: @Composable () -> Unit) {
                 onSelect = { viewModel.changeReminderLead(it.minutes) },
             )
             if (!notificationsEnabled) {
-                Text(stringResource(R.string.notifications_blocked), color = MaterialTheme.colorScheme.error)
-                OutlinedButton(
-                    onClick = {
+                NotificationsBlockedCard(
+                    onOpenSettings = {
                         context.startActivity(
                             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
                         )
                     },
-                ) { Text(stringResource(R.string.open_notification_settings)) }
+                )
             }
 
             SectionTitle(R.string.report_header)
             FormField(viewModel.professionalName, viewModel::changeProfessionalName, R.string.professional_name)
 
             SectionTitle(R.string.backup)
-            Text(stringResource(R.string.backup_explanation), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.backup_explanation),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (viewModel.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Button(
+            ActionButton(
+                R.string.export_backup,
+                painterResource(R.drawable.ic_upload),
                 onClick = { askingExportPassword = true },
                 enabled = !viewModel.busy,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.export_backup)) }
-            OutlinedButton(
+            )
+            ActionButton(
+                R.string.restore_backup,
+                painterResource(R.drawable.ic_restore),
                 onClick = { openBackup.launch(arrayOf("*/*")) },
                 enabled = !viewModel.busy,
+                emphasis = ButtonEmphasis.OUTLINED,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.restore_backup)) }
+            )
         }
     }
 
@@ -236,6 +252,7 @@ fun SettingsScreen(container: AppContainer, bottomBar: @Composable () -> Unit) {
                 restoreSource = null
                 viewModel.restore(source, password = null)
             },
+            destructive = true,
             onDismiss = { restoreSource = null },
         )
     }
@@ -253,6 +270,32 @@ fun SettingsScreen(container: AppContainer, bottomBar: @Composable () -> Unit) {
                 TextButton(onClick = viewModel::dismissMessage) { Text(stringResource(R.string.ok)) }
             },
         )
+    }
+}
+
+@Composable
+private fun NotificationsBlockedCard(onOpenSettings: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+    ) {
+        Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(painterResource(R.drawable.ic_notifications_off), contentDescription = null)
+                Text(stringResource(R.string.notifications_blocked), Modifier.weight(1f))
+            }
+            Button(
+                onClick = onOpenSettings,
+                modifier = Modifier.align(Alignment.End).heightIn(min = MinTouchTarget),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+            ) { Text(stringResource(R.string.open_notification_settings)) }
+        }
     }
 }
 

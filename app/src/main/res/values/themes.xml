@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Fono" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The window background matches the Compose theme, so opening the app does not flash. -->
+    <style name="Theme.Fono" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+    <color name="window_background">#F5F7F6</color>
     <color name="launcher_background">#00695C</color>
 </resources>

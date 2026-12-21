@@ -13,10 +13,12 @@
     <string name="confirm">Confirmar</string>
     <string name="delete">Excluir</string>
     <string name="ok">OK</string>
+    <string name="review_fields">Revise os campos destacados.</string>
     <string name="required_field">Campo obrigatório</string>
     <string name="cannot_undo">Esta ação não pode ser desfeita.</string>
 
     <string name="today">Hoje</string>
+    <string name="today_header">Hoje · %1$s</string>
     <string name="previous_week">Semana anterior</string>
     <string name="next_week">Próxima semana</string>
     <string name="week_range">%1$s a %2$s</string>
@@ -27,6 +29,9 @@
     <string name="edit_patient">Editar paciente</string>
     <string name="search_patient">Buscar paciente</string>
     <string name="show_archived">Arquivados</string>
+    <string name="patients_none">Nenhum paciente cadastrado.</string>
+    <string name="archived_none">Nenhum paciente arquivado.</string>
+    <string name="clear_search">Limpar busca</string>
     <string name="patients_empty">Nenhum paciente encontrado.</string>
     <string name="patient_billing_summary">%1$s · %2$s</string>
     <string name="full_name">Nome completo</string>
@@ -41,7 +46,12 @@
     <string name="billing_mode">Pagamento via Pix</string>
     <string name="billing_per_session">A cada sessão</string>
     <string name="billing_monthly">Total no mês seguinte</string>
+    <string name="section_identification">Identificação</string>
+    <string name="section_contact">Contato</string>
+    <string name="section_billing">Cobrança</string>
+    <string name="section_details">Dados do paciente</string>
     <string name="clinical_notes">Observações clínicas</string>
+    <string name="notes">Anotações</string>
     <string name="archive">Arquivar paciente</string>
     <string name="unarchive">Reativar paciente</string>
 
@@ -51,7 +61,11 @@
     <string name="upcoming_amount">%1$s vencem no mês seguinte</string>
     <string name="finance_empty">Nenhum paciente com saldo devedor.</string>
     <string name="open_months">Meses em aberto</string>
-    <string name="open_month_summary">%1$d sessão(ões) · %2$s</string>
+    <plurals name="open_month_summary">
+        <item quantity="one">%1$d sessão · %2$s</item>
+        <item quantity="many">%1$d sessões · %2$s</item>
+        <item quantity="other">%1$d sessões · %2$s</item>
+    </plurals>
     <string name="settle">Quitar</string>
     <string name="paid_on">Pago em %1$s</string>
     <string name="owes">Deve %1$s</string>
@@ -62,6 +76,11 @@
     <string name="schedule">Agendar sessão</string>
     <string name="reschedule_or_edit">Remarcar ou editar</string>
     <string name="rescheduled_from">Remarcada de %1$s</string>
+    <string name="date">Data</string>
+    <string name="time">Horário</string>
+    <string name="duration_summary">%1$d min</string>
+    <string name="price_locked">Sessão já paga. Para mudar o valor, remova o pagamento.</string>
+    <string name="section_schedule">Data e horário</string>
     <string name="duration_minutes">Duração (minutos)</string>
     <string name="invalid_duration">Informe entre 5 e 480 minutos</string>
     <string name="repeat_weeks">Repetir por quantas semanas</string>
@@ -78,19 +97,22 @@
     <string name="status_missed_waived">Falta não cobrada</string>
     <string name="status_cancelled">Cancelada</string>
 
-    <string name="payment_date">Data do pagamento</string>
+    <string name="status_locked">Sessão já paga. Para marcar uma situação sem cobrança, remova o pagamento.</string>
+
+    <string name="payment">Pagamento</string>
     <string name="register_payment">Registrar pagamento</string>
     <string name="remove_payment">Remover pagamento</string>
     <string name="payment_unavailable">O pagamento fica disponível quando a sessão é realizada ou a falta é cobrada.</string>
 
     <string name="evolution">Evolução da sessão</string>
+    <string name="evolution_notes">O que foi trabalhado</string>
     <string name="attachments_optional">Anexos (opcional)</string>
     <string name="take_photo">Tirar foto</string>
     <string name="choose_photo">Escolher foto</string>
     <string name="record_audio">Gravar áudio</string>
     <string name="stop_recording">Parar gravação</string>
     <string name="choose_audio">Escolher áudio</string>
-    <string name="photo">Foto da sessão</string>
+    <string name="photo_taken_at">Foto de %1$s</string>
     <string name="play_audio">Ouvir áudio de %1$s</string>
     <string name="stop_audio">Parar áudio de %1$s</string>
     <string name="delete_attachment">Excluir anexo</string>

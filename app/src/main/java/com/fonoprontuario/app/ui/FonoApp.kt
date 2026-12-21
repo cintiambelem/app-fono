@@ -1,10 +1,11 @@
 package com.fonoprontuario.app.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -137,10 +139,10 @@ private enum class Tab(val route: String, @param:StringRes val label: Int) {
 
 @Composable
 private fun Tab.icon(): ImageVector = when (this) {
-    Tab.AGENDA -> Icons.Filled.DateRange
-    Tab.PATIENTS -> Icons.Filled.Person
+    Tab.AGENDA -> Icons.Outlined.DateRange
+    Tab.PATIENTS -> Icons.Outlined.Person
     Tab.FINANCE -> ImageVector.vectorResource(R.drawable.ic_finance)
-    Tab.SETTINGS -> Icons.Filled.Settings
+    Tab.SETTINGS -> Icons.Outlined.Settings
 }
 
 @Composable
@@ -158,7 +160,14 @@ private fun BottomBar(navController: NavHostController) {
                     }
                 },
                 icon = { Icon(tab.icon(), contentDescription = null) },
-                label = { Text(stringResource(tab.label)) },
+                // Shrinks instead of breaking the word when the system font is large.
+                label = {
+                    Text(
+                        stringResource(tab.label),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                        maxLines = 1,
+                    )
+                },
             )
         }
     }

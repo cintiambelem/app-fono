@@ -5,23 +5,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -58,6 +62,10 @@ data class SessionForm(
 ) {
     val durationMinutes: Int? get() = duration.toIntOrNull()?.takeIf { it in DURATION_RANGE }
     val weekCount: Int? get() = weeks.toIntOrNull()?.takeIf { it in WEEKS_RANGE }
+    val hasValidPrice: Boolean get() = parseCents(price) != null
+
+    fun isValid(isEditing: Boolean): Boolean =
+        patient != null && durationMinutes != null && hasValidPrice && (isEditing || weekCount != null)
 }
 
 class SessionFormViewModel(
@@ -148,6 +156,9 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
     val showErrors = viewModel.showErrors
     var pickingDate by remember { mutableStateOf(false) }
     var pickingTime by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val reviewMessage = stringResource(R.string.review_fields)
 
     Scaffold(
         topBar = {
@@ -156,18 +167,32 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
                 onBack = onDone,
             )
         },
+        bottomBar = {
+            SaveBar(
+                onSave = {
+                    viewModel.save(false, onDone)
+                    // The invalid field may be scrolled out of sight.
+                    if (!form.isValid(viewModel.isEditing)) scope.launch { snackbar.showSnackbar(reviewMessage) }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = Spacing.medium)
+                .padding(bottom = Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             if (viewModel.isEditing) {
-                LabelledValue(R.string.patient, form.patient?.fullName.orEmpty())
+                Text(
+                    form.patient?.fullName.orEmpty(),
+                    Modifier.padding(top = Spacing.small),
+                    style = MaterialTheme.typography.titleLarge,
+                )
             } else {
                 SelectField(
                     label = R.string.patient,
@@ -178,13 +203,23 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
                     error = R.string.required_field.takeIf { showErrors && form.patient == null },
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.weight(1f)) {
-                    Text(form.date.formatted())
-                }
-                OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
-                    Text(form.date.atTime(form.time).formattedTime())
-                }
+
+            SectionTitle(R.string.section_schedule)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                PickerField(
+                    R.string.date,
+                    form.date.formatted(),
+                    rememberVectorPainter(Icons.Outlined.DateRange),
+                    onClick = { pickingDate = true },
+                    modifier = Modifier.weight(1.5f),
+                )
+                PickerField(
+                    R.string.time,
+                    form.date.atTime(form.time).formattedTime(),
+                    painterResource(R.drawable.ic_clock),
+                    onClick = { pickingTime = true },
+                    modifier = Modifier.weight(1f),
+                )
             }
             FormField(
                 form.duration,
@@ -192,14 +227,6 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
                 R.string.duration_minutes,
                 keyboardType = KeyboardType.Number,
                 error = R.string.invalid_duration.takeIf { showErrors && form.durationMinutes == null },
-            )
-            FormField(
-                form.price,
-                { viewModel.form = form.copy(price = it) },
-                R.string.session_price,
-                keyboardType = KeyboardType.Decimal,
-                error = R.string.invalid_price.takeIf { showErrors && parseCents(form.price) == null },
-                enabled = !form.priceLocked,
             )
             if (!viewModel.isEditing) {
                 FormField(
@@ -210,9 +237,17 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
                     error = R.string.invalid_weeks.takeIf { showErrors && form.weekCount == null },
                 )
             }
-            Button(onClick = { viewModel.save(false, onDone) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save))
-            }
+
+            SectionTitle(R.string.section_billing)
+            FormField(
+                form.price,
+                { viewModel.form = form.copy(price = it) },
+                R.string.session_price,
+                keyboardType = KeyboardType.Decimal,
+                error = R.string.invalid_price.takeIf { showErrors && !form.hasValidPrice },
+                hint = R.string.price_locked.takeIf { form.priceLocked },
+                enabled = !form.priceLocked,
+            )
         }
     }
 
