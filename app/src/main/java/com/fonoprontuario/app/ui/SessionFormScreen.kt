@@ -8,22 +8,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.ViewModel
@@ -48,6 +43,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 private const val DEFAULT_DURATION_MINUTES = 45
+
+/** Above this system font scale, a date no longer fits in half of the screen. */
+private const val STACKED_FONT_SCALE = 1.3f
 private val DURATION_RANGE = 5..480
 private val WEEKS_RANGE = 1..52
 
@@ -156,9 +154,6 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
     val showErrors = viewModel.showErrors
     var pickingDate by remember { mutableStateOf(false) }
     var pickingTime by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val reviewMessage = stringResource(R.string.review_fields)
 
     Scaffold(
         topBar = {
@@ -169,85 +164,72 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
         },
         bottomBar = {
             SaveBar(
-                onSave = {
-                    viewModel.save(false, onDone)
-                    // The invalid field may be scrolled out of sight.
-                    if (!form.isValid(viewModel.isEditing)) scope.launch { snackbar.showSnackbar(reviewMessage) }
-                },
+                showInvalidNotice = showErrors && !form.isValid(viewModel.isEditing),
+                onSave = { viewModel.save(false, onDone) },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium)
-                .padding(bottom = Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.screen),
         ) {
-            if (viewModel.isEditing) {
-                Text(
-                    form.patient?.fullName.orEmpty(),
-                    Modifier.padding(top = Spacing.small),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            } else {
-                SelectField(
-                    label = R.string.patient,
-                    selected = form.patient?.fullName.orEmpty(),
-                    options = viewModel.patients,
-                    optionLabel = { it.fullName },
-                    onSelect = viewModel::selectPatient,
-                    error = R.string.required_field.takeIf { showErrors && form.patient == null },
-                )
+            SectionCard(R.string.patient, R.drawable.ic_patient) {
+                val patient = form.patient
+                if (!viewModel.isEditing) {
+                    SelectField(
+                        label = R.string.patient,
+                        selected = patient?.fullName.orEmpty(),
+                        options = viewModel.patients,
+                        optionLabel = { it.fullName },
+                        onSelect = viewModel::selectPatient,
+                        error = R.string.required_field.takeIf { showErrors && patient == null },
+                    )
+                } else if (patient != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Avatar(patient.id, patient.fullName)
+                        Text(patient.fullName, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
             }
 
-            SectionTitle(R.string.section_schedule)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                PickerField(
-                    R.string.date,
-                    form.date.formatted(),
-                    rememberVectorPainter(Icons.Outlined.DateRange),
-                    onClick = { pickingDate = true },
-                    modifier = Modifier.weight(1.5f),
-                )
-                PickerField(
-                    R.string.time,
-                    form.date.atTime(form.time).formattedTime(),
-                    painterResource(R.drawable.ic_clock),
-                    onClick = { pickingTime = true },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            FormField(
-                form.duration,
-                { viewModel.form = form.copy(duration = it) },
-                R.string.duration_minutes,
-                keyboardType = KeyboardType.Number,
-                error = R.string.invalid_duration.takeIf { showErrors && form.durationMinutes == null },
-            )
-            if (!viewModel.isEditing) {
+            SectionCard(R.string.section_schedule, R.drawable.ic_calendar) {
+                ScheduleFields(form, onPickDate = { pickingDate = true }, onPickTime = { pickingTime = true })
                 FormField(
-                    form.weeks,
-                    { viewModel.form = form.copy(weeks = it) },
-                    R.string.repeat_weeks,
+                    form.duration,
+                    { viewModel.form = form.copy(duration = it) },
+                    R.string.duration_minutes,
                     keyboardType = KeyboardType.Number,
-                    error = R.string.invalid_weeks.takeIf { showErrors && form.weekCount == null },
+                    error = R.string.invalid_duration.takeIf { showErrors && form.durationMinutes == null },
                 )
+                if (!viewModel.isEditing) {
+                    FormField(
+                        form.weeks,
+                        { viewModel.form = form.copy(weeks = it) },
+                        R.string.repeat_weeks,
+                        keyboardType = KeyboardType.Number,
+                        error = R.string.invalid_weeks.takeIf { showErrors && form.weekCount == null },
+                    )
+                }
             }
 
-            SectionTitle(R.string.section_billing)
-            FormField(
-                form.price,
-                { viewModel.form = form.copy(price = it) },
-                R.string.session_price,
-                keyboardType = KeyboardType.Decimal,
-                error = R.string.invalid_price.takeIf { showErrors && !form.hasValidPrice },
-                hint = R.string.price_locked.takeIf { form.priceLocked },
-                enabled = !form.priceLocked,
-            )
+            SectionCard(R.string.section_billing, R.drawable.ic_finance) {
+                FormField(
+                    form.price,
+                    { viewModel.form = form.copy(price = it) },
+                    R.string.session_price,
+                    keyboardType = KeyboardType.Decimal,
+                    error = R.string.invalid_price.takeIf { showErrors && !form.hasValidPrice },
+                    hint = R.string.price_locked.takeIf { form.priceLocked },
+                    enabled = !form.priceLocked,
+                )
+            }
         }
     }
 
@@ -281,5 +263,24 @@ fun SessionFormScreen(container: AppContainer, patientId: Long, sessionId: Long,
             onConfirm = { viewModel.save(true, onDone) },
             onDismiss = viewModel::dismissConflicts,
         )
+    }
+}
+
+@Composable
+private fun ScheduleFields(form: SessionForm, onPickDate: () -> Unit, onPickTime: () -> Unit) {
+    val date: @Composable (Modifier) -> Unit = {
+        PickerField(R.string.date, form.date.formatted(), R.drawable.ic_calendar, onPickDate, it)
+    }
+    val time: @Composable (Modifier) -> Unit = {
+        PickerField(R.string.time, form.date.atTime(form.time).formattedTime(), R.drawable.ic_clock, onPickTime, it)
+    }
+    if (LocalDensity.current.fontScale > STACKED_FONT_SCALE) {
+        date(Modifier.fillMaxWidth())
+        time(Modifier.fillMaxWidth())
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            date(Modifier.weight(1.4f))
+            time(Modifier.weight(1f))
+        }
     }
 }

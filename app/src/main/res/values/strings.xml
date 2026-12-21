@@ -25,6 +25,16 @@
     <string name="agenda_empty">Nenhuma sessão nesta semana.</string>
 
     <string name="patient">Paciente</string>
+    <plurals name="age_years">
+        <item quantity="one">%1$d ano</item>
+        <item quantity="many">%1$d anos</item>
+        <item quantity="other">%1$d anos</item>
+    </plurals>
+    <plurals name="age_months">
+        <item quantity="one">%1$d mês</item>
+        <item quantity="many">%1$d meses</item>
+        <item quantity="other">%1$d meses</item>
+    </plurals>
     <string name="new_patient">Novo paciente</string>
     <string name="edit_patient">Editar paciente</string>
     <string name="search_patient">Buscar paciente</string>
@@ -55,9 +65,13 @@
     <string name="archive">Arquivar paciente</string>
     <string name="unarchive">Reativar paciente</string>
 
-    <string name="balance_total">Saldo devedor</string>
     <string name="balance_due">A receber agora</string>
-    <string name="balance_upcoming">Vence no mês seguinte</string>
+    <string name="balance_upcoming">Próximo mês</string>
+    <string name="balance_open">Valor em aberto</string>
+    <string name="balance_settled">Tudo em dia</string>
+    <string name="settle_amount">Quitar %1$s</string>
+    <string name="month_pending">Pendente</string>
+    <string name="month_upcoming">Próximo mês</string>
     <string name="upcoming_amount">%1$s vencem no mês seguinte</string>
     <string name="finance_empty">Nenhum paciente com saldo devedor.</string>
     <string name="open_months">Meses em aberto</string>
@@ -67,11 +81,14 @@
         <item quantity="other">%1$d sessões · %2$s</item>
     </plurals>
     <string name="settle">Quitar</string>
+    <string name="paid">Pago</string>
     <string name="paid_on">Pago em %1$s</string>
     <string name="owes">Deve %1$s</string>
 
     <string name="sessions">Sessões</string>
     <string name="sessions_empty">Nenhuma sessão registrada.</string>
+    <string name="session">Sessão</string>
+    <string name="session_when">%1$s · %2$d min</string>
     <string name="new_session">Nova sessão</string>
     <string name="schedule">Agendar sessão</string>
     <string name="reschedule_or_edit">Remarcar ou editar</string>
@@ -105,7 +122,8 @@
     <string name="payment_unavailable">O pagamento fica disponível quando a sessão é realizada ou a falta é cobrada.</string>
 
     <string name="evolution">Evolução da sessão</string>
-    <string name="evolution_notes">O que foi trabalhado</string>
+    <string name="evolution_notes">O que foi trabalhado?</string>
+    <string name="evolution_autosave">O texto é salvo automaticamente.</string>
     <string name="attachments_optional">Anexos (opcional)</string>
     <string name="take_photo">Tirar foto</string>
     <string name="choose_photo">Escolher foto</string>
@@ -119,6 +137,11 @@
     <string name="attachment_failed">Não foi possível salvar o anexo.</string>
     <string name="recording_failed">Não foi possível gravar o áudio.</string>
     <string name="playback_failed">Não foi possível tocar o áudio.</string>
+
+    <string name="appearance">Aparência</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_system">Igual ao sistema</string>
 
     <string name="reminders">Lembretes</string>
     <string name="reminder_channel">Lembretes de sessão</string>

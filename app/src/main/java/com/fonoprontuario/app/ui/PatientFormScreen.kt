@@ -14,14 +14,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,9 +117,6 @@ fun PatientFormScreen(container: AppContainer, patientId: Long, onDone: () -> Un
     val viewModel = viewModel { PatientFormViewModel(container.patientRepository, patientId) }
     val form = viewModel.form
     val showErrors = viewModel.showErrors
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val reviewMessage = stringResource(R.string.review_fields)
 
     Scaffold(
         topBar = {
@@ -133,78 +126,71 @@ fun PatientFormScreen(container: AppContainer, patientId: Long, onDone: () -> Un
             )
         },
         bottomBar = {
-            SaveBar(
-                onSave = {
-                    viewModel.save(onDone)
-                    // The invalid field may be scrolled out of sight.
-                    if (!form.isValid) scope.launch { snackbar.showSnackbar(reviewMessage) }
-                },
-            )
+            SaveBar(showInvalidNotice = showErrors && !form.isValid, onSave = { viewModel.save(onDone) })
         },
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium)
-                .padding(bottom = Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.screen),
         ) {
-            SectionTitle(R.string.section_identification)
-            FormField(
-                form.fullName,
-                { viewModel.form = form.copy(fullName = it) },
-                R.string.full_name,
-                capitalization = KeyboardCapitalization.Words,
-                error = R.string.required_field.takeIf { showErrors && !form.hasName },
-            )
-            FormField(
-                form.birthDate,
-                { viewModel.form = form.copy(birthDate = it) },
-                R.string.birth_date_input,
-                error = R.string.invalid_date.takeIf { showErrors && !form.hasValidBirthDate },
-            )
-            FormField(
-                form.cpf,
-                { viewModel.form = form.copy(cpf = it) },
-                R.string.cpf_optional,
-                keyboardType = KeyboardType.Number,
-            )
-
-            SectionTitle(R.string.section_contact)
-            FormField(
-                form.guardianName,
-                { viewModel.form = form.copy(guardianName = it) },
-                R.string.guardian_name,
-                capitalization = KeyboardCapitalization.Words,
-            )
-            FormField(
-                form.phone,
-                { viewModel.form = form.copy(phone = it) },
-                R.string.phone,
-                keyboardType = KeyboardType.Phone,
-            )
-
-            SectionTitle(R.string.section_billing)
-            FormField(
-                form.price,
-                { viewModel.form = form.copy(price = it) },
-                R.string.session_price,
-                keyboardType = KeyboardType.Decimal,
-                error = R.string.invalid_price.takeIf { showErrors && !form.hasValidPrice },
-            )
-            BillingModeOptions(form.billingMode, onSelect = { viewModel.form = form.copy(billingMode = it) })
-
-            SectionTitle(R.string.clinical_notes)
-            FormField(
-                form.clinicalNotes,
-                { viewModel.form = form.copy(clinicalNotes = it) },
-                R.string.notes,
-                capitalization = KeyboardCapitalization.Sentences,
-                singleLine = false,
-            )
+            SectionCard(R.string.section_identification, R.drawable.ic_identification) {
+                FormField(
+                    form.fullName,
+                    { viewModel.form = form.copy(fullName = it) },
+                    R.string.full_name,
+                    capitalization = KeyboardCapitalization.Words,
+                    error = R.string.required_field.takeIf { showErrors && !form.hasName },
+                )
+                FormField(
+                    form.birthDate,
+                    { viewModel.form = form.copy(birthDate = it) },
+                    R.string.birth_date_input,
+                    error = R.string.invalid_date.takeIf { showErrors && !form.hasValidBirthDate },
+                )
+                FormField(
+                    form.cpf,
+                    { viewModel.form = form.copy(cpf = it) },
+                    R.string.cpf_optional,
+                    keyboardType = KeyboardType.Number,
+                )
+            }
+            SectionCard(R.string.section_contact, R.drawable.ic_phone) {
+                FormField(
+                    form.guardianName,
+                    { viewModel.form = form.copy(guardianName = it) },
+                    R.string.guardian_name,
+                    capitalization = KeyboardCapitalization.Words,
+                )
+                FormField(
+                    form.phone,
+                    { viewModel.form = form.copy(phone = it) },
+                    R.string.phone,
+                    keyboardType = KeyboardType.Phone,
+                )
+            }
+            SectionCard(R.string.section_billing, R.drawable.ic_finance) {
+                FormField(
+                    form.price,
+                    { viewModel.form = form.copy(price = it) },
+                    R.string.session_price,
+                    keyboardType = KeyboardType.Decimal,
+                    error = R.string.invalid_price.takeIf { showErrors && !form.hasValidPrice },
+                )
+                BillingModeOptions(form.billingMode, onSelect = { viewModel.form = form.copy(billingMode = it) })
+            }
+            SectionCard(R.string.clinical_notes, R.drawable.ic_notes) {
+                FormField(
+                    form.clinicalNotes,
+                    { viewModel.form = form.copy(clinicalNotes = it) },
+                    R.string.notes,
+                    capitalization = KeyboardCapitalization.Sentences,
+                    singleLine = false,
+                )
+            }
         }
     }
 }

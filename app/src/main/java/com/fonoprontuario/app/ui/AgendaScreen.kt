@@ -9,12 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,7 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -133,7 +127,7 @@ fun AgendaScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNewSession,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
                 text = { Text(stringResource(R.string.new_session)) },
             )
         },
@@ -141,15 +135,15 @@ fun AgendaScreen(
         Column(Modifier.padding(padding)) {
             WeekSelector(state, onMove = viewModel::moveWeeks)
             if (days == null) return@Column
-            if (days.isEmpty()) EmptyMessage(R.string.agenda_empty, rememberVectorPainter(Icons.Outlined.DateRange))
+            if (days.isEmpty()) EmptyMessage(R.string.agenda_empty, R.drawable.ic_calendar)
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(
-                    start = Spacing.medium,
-                    end = Spacing.medium,
+                    start = Spacing.screen,
+                    end = Spacing.screen,
                     bottom = Spacing.belowList,
                 ),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                verticalArrangement = Arrangement.spacedBy(Spacing.compact),
             ) {
                 days.forEach { (day, sessions) ->
                     item(key = day.toString()) { DayHeader(day, isToday = day == today) }
@@ -169,7 +163,7 @@ private fun WeekSelector(state: AgendaState, onMove: (Long) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = { onMove(-1) }) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_week))
+            Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.previous_week))
         }
         Text(
             stringResource(R.string.week_range, state.weekStart.formatted(), state.weekEnd.formatted()),
@@ -179,7 +173,7 @@ private fun WeekSelector(state: AgendaState, onMove: (Long) -> Unit) {
             textAlign = TextAlign.Center,
         )
         IconButton(onClick = { onMove(1) }) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_week))
+            Icon(painterResource(R.drawable.ic_next), stringResource(R.string.next_week))
         }
     }
 }
@@ -197,13 +191,10 @@ private fun DayHeader(day: LocalDate, isToday: Boolean) {
 
 @Composable
 private fun SessionCard(item: SessionWithPatient, onClick: () -> Unit) {
-    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(Spacing.medium),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
+    AppCard(onClick = onClick, contentPadding = PaddingValues(Spacing.medium)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             Column {
-                Text(item.session.startsAt.formattedTime(), style = MaterialTheme.typography.titleMedium)
+                Text(item.session.startsAt.formattedTime(), style = MaterialTheme.typography.titleMedium.tabular())
                 Text(
                     stringResource(R.string.duration_summary, item.session.durationMinutes),
                     style = MaterialTheme.typography.bodySmall,
@@ -212,7 +203,7 @@ private fun SessionCard(item: SessionWithPatient, onClick: () -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Text(item.patientName, style = MaterialTheme.typography.bodyLarge)
-                StatusLabel(item.session.status)
+                StatusBadge(item.session.status)
             }
         }
     }

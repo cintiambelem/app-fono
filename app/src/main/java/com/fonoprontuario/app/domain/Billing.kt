@@ -17,10 +17,12 @@ fun Session.dueDate(billingMode: BillingMode): LocalDate = when (billingMode) {
     BillingMode.MONTHLY -> YearMonth.from(startsAt).plusMonths(1).atDay(1)
 }
 
+fun Session.isDue(billingMode: BillingMode, today: LocalDate): Boolean = !dueDate(billingMode).isAfter(today)
+
 fun calculateBalance(sessions: List<Session>, billingMode: BillingMode, today: LocalDate): Balance {
     val (due, upcoming) = sessions
         .filter(Session::isOpenDebt)
-        .partition { !it.dueDate(billingMode).isAfter(today) }
+        .partition { it.isDue(billingMode, today) }
     return Balance(due.sumOf(Session::priceCents), upcoming.sumOf(Session::priceCents))
 }
 
@@ -29,3 +31,12 @@ fun openMonths(sessions: List<Session>): List<OpenMonth> = sessions
     .groupBy { YearMonth.from(it.startsAt) }
     .map { (month, items) -> OpenMonth(month, items.map(Session::id), items.sumOf(Session::priceCents)) }
     .sortedBy(OpenMonth::month)
+
+/** What a single payment made today covers: everything already due or, when nothing is, the upcoming sessions. */
+fun sessionsToSettle(sessions: List<Session>, billingMode: BillingMode, today: LocalDate): List<Session> {
+    val (due, upcoming) = sessions.filter(Session::isOpenDebt).partition { it.isDue(billingMode, today) }
+    return due.ifEmpty { upcoming }
+}
+
+fun OpenMonth.isDue(billingMode: BillingMode, today: LocalDate): Boolean =
+    billingMode == BillingMode.PER_SESSION || month < YearMonth.from(today)

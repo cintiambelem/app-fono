@@ -8,24 +8,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,10 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -45,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fonoprontuario.app.AppContainer
@@ -54,6 +45,7 @@ import com.fonoprontuario.app.backup.InvalidBackupException
 import com.fonoprontuario.app.backup.PasswordRequiredException
 import com.fonoprontuario.app.backup.WrongPasswordException
 import com.fonoprontuario.app.data.AppSettings
+import com.fonoprontuario.app.data.ThemeMode
 import com.fonoprontuario.app.reminder.ReminderScheduler
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -68,6 +60,14 @@ private enum class ReminderLead(val minutes: Int, @param:StringRes val label: In
     TWO_HOURS(120, R.string.lead_2_hours),
     ONE_DAY(1_440, R.string.lead_1_day),
 }
+
+@get:StringRes
+private val ThemeMode.labelRes: Int
+    get() = when (this) {
+        ThemeMode.LIGHT -> R.string.theme_light
+        ThemeMode.DARK -> R.string.theme_dark
+        ThemeMode.SYSTEM -> R.string.theme_system
+    }
 
 class SettingsViewModel(
     private val settings: AppSettings,
@@ -97,6 +97,8 @@ class SettingsViewModel(
         settings.reminderLeadMinutes = minutes
         viewModelScope.launch { reminderScheduler.notifyDueAndScheduleNext() }
     }
+
+    fun changeThemeMode(mode: ThemeMode) = settings.changeThemeMode(mode)
 
     fun changeProfessionalName(name: String) {
         professionalName = name
@@ -180,55 +182,75 @@ fun SettingsScreen(container: AppContainer, bottomBar: @Composable () -> Unit) {
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium)
-                .padding(bottom = Spacing.large),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.screen),
         ) {
-            SectionTitle(R.string.reminders)
-            val selectedLead = ReminderLead.entries.find { it.minutes == viewModel.reminderLeadMinutes }
-            SelectField(
-                label = R.string.reminder_lead,
-                selected = selectedLead?.let { stringResource(it.label) }.orEmpty(),
-                options = ReminderLead.entries,
-                optionLabel = { stringResource(it.label) },
-                onSelect = { viewModel.changeReminderLead(it.minutes) },
-            )
-            if (!notificationsEnabled) {
-                NotificationsBlockedCard(
-                    onOpenSettings = {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            SectionCard(R.string.appearance, R.drawable.ic_theme) {
+                val themeMode by container.settings.themeMode.collectAsStateWithLifecycle()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    ThemeMode.entries.forEach { mode ->
+                        ChoiceChip(
+                            mode.labelRes,
+                            selected = mode == themeMode,
+                            onClick = { viewModel.changeThemeMode(mode) },
                         )
-                    },
-                )
+                    }
+                }
             }
 
-            SectionTitle(R.string.report_header)
-            FormField(viewModel.professionalName, viewModel::changeProfessionalName, R.string.professional_name)
+            SectionCard(R.string.reminders, R.drawable.ic_notifications) {
+                val selectedLead = ReminderLead.entries.find { it.minutes == viewModel.reminderLeadMinutes }
+                SelectField(
+                    label = R.string.reminder_lead,
+                    selected = selectedLead?.let { stringResource(it.label) }.orEmpty(),
+                    options = ReminderLead.entries,
+                    optionLabel = { stringResource(it.label) },
+                    onSelect = { viewModel.changeReminderLead(it.minutes) },
+                )
+                if (!notificationsEnabled) {
+                    ToneNotice(R.string.notifications_blocked, R.drawable.ic_notifications_off, semanticColors.danger)
+                    ActionButton(
+                        stringResource(R.string.open_notification_settings),
+                        R.drawable.ic_notifications,
+                        onClick = {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        emphasis = ButtonEmphasis.TONAL,
+                    )
+                }
+            }
 
-            SectionTitle(R.string.backup)
-            Text(
-                stringResource(R.string.backup_explanation),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (viewModel.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            ActionButton(
-                R.string.export_backup,
-                painterResource(R.drawable.ic_upload),
-                onClick = { askingExportPassword = true },
-                enabled = !viewModel.busy,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            ActionButton(
-                R.string.restore_backup,
-                painterResource(R.drawable.ic_restore),
-                onClick = { openBackup.launch(arrayOf("*/*")) },
-                enabled = !viewModel.busy,
-                emphasis = ButtonEmphasis.OUTLINED,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SectionCard(R.string.report_header, R.drawable.ic_pdf) {
+                FormField(viewModel.professionalName, viewModel::changeProfessionalName, R.string.professional_name)
+            }
+
+            SectionCard(R.string.backup, R.drawable.ic_backup) {
+                Text(
+                    stringResource(R.string.backup_explanation),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (viewModel.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                ActionButton(
+                    stringResource(R.string.export_backup),
+                    R.drawable.ic_upload,
+                    onClick = { askingExportPassword = true },
+                    enabled = !viewModel.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                ActionButton(
+                    stringResource(R.string.restore_backup),
+                    R.drawable.ic_restore,
+                    onClick = { openBackup.launch(arrayOf("*/*")) },
+                    enabled = !viewModel.busy,
+                    emphasis = ButtonEmphasis.GHOST,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 
@@ -270,32 +292,6 @@ fun SettingsScreen(container: AppContainer, bottomBar: @Composable () -> Unit) {
                 TextButton(onClick = viewModel::dismissMessage) { Text(stringResource(R.string.ok)) }
             },
         )
-    }
-}
-
-@Composable
-private fun NotificationsBlockedCard(onOpenSettings: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
-    ) {
-        Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(R.drawable.ic_notifications_off), contentDescription = null)
-                Text(stringResource(R.string.notifications_blocked), Modifier.weight(1f))
-            }
-            Button(
-                onClick = onOpenSettings,
-                modifier = Modifier.align(Alignment.End).heightIn(min = MinTouchTarget),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-            ) { Text(stringResource(R.string.open_notification_settings)) }
-        }
     }
 }
 
@@ -344,12 +340,11 @@ private fun RestorePasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> 
 
 @Composable
 private fun PasswordField(value: String, onValueChange: (String) -> Unit, @StringRes label: Int) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        singleLine = true,
+    FormField(
+        value,
+        onValueChange,
+        label,
+        keyboardType = KeyboardType.Password,
         visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
     )
 }

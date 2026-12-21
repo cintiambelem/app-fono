@@ -1,11 +1,8 @@
 package com.fonoprontuario.app.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -13,9 +10,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -130,19 +126,11 @@ fun FonoApp(container: AppContainer, requestedSessionId: MutableStateFlow<Long?>
     }
 }
 
-private enum class Tab(val route: String, @param:StringRes val label: Int) {
-    AGENDA(Routes.AGENDA, R.string.tab_agenda),
-    PATIENTS(Routes.PATIENTS, R.string.tab_patients),
-    FINANCE(Routes.FINANCE, R.string.tab_finance),
-    SETTINGS(Routes.SETTINGS, R.string.tab_settings),
-}
-
-@Composable
-private fun Tab.icon(): ImageVector = when (this) {
-    Tab.AGENDA -> Icons.Outlined.DateRange
-    Tab.PATIENTS -> Icons.Outlined.Person
-    Tab.FINANCE -> ImageVector.vectorResource(R.drawable.ic_finance)
-    Tab.SETTINGS -> Icons.Outlined.Settings
+private enum class Tab(val route: String, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
+    AGENDA(Routes.AGENDA, R.string.tab_agenda, R.drawable.ic_calendar),
+    PATIENTS(Routes.PATIENTS, R.string.tab_patients, R.drawable.ic_patient),
+    FINANCE(Routes.FINANCE, R.string.tab_finance, R.drawable.ic_finance),
+    SETTINGS(Routes.SETTINGS, R.string.tab_settings, R.drawable.ic_settings),
 }
 
 @Composable
@@ -159,7 +147,7 @@ private fun BottomBar(navController: NavHostController) {
                         restoreState = true
                     }
                 },
-                icon = { Icon(tab.icon(), contentDescription = null) },
+                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                 // Shrinks instead of breaking the word when the system font is large.
                 label = {
                     Text(
