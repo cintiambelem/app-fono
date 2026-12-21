@@ -11,6 +11,7 @@ import android.text.TextUtils
 import com.fonoprontuario.app.R
 import com.fonoprontuario.app.data.AppSettings
 import com.fonoprontuario.app.domain.SessionReport
+import com.fonoprontuario.app.domain.SessionStatus
 import com.fonoprontuario.app.domain.formatCents
 import com.fonoprontuario.app.domain.formatted
 import com.fonoprontuario.app.domain.formattedTime
@@ -55,13 +56,16 @@ class SessionReportPdf(private val context: Context, private val settings: AppSe
             writeHeader(report)
             writeSummary(report)
             writeTableHeader()
-            report.lines.forEachIndexed { index, line ->
+            // Only attended sessions are numbered, so the last number matches the total above.
+            var attendedNumber = 0
+            report.lines.forEach { line ->
                 if (y > PAGE_HEIGHT - MARGIN - FOOTER_HEIGHT) {
                     finishPage()
                     startPage()
                     writeTableHeader()
                 }
-                writeLine(index + 1, line)
+                val number = if (line.status == SessionStatus.ATTENDED) (++attendedNumber).toString() else "-"
+                writeLine(number, line)
             }
             finishPage()
         }
@@ -98,10 +102,10 @@ class SessionReportPdf(private val context: Context, private val settings: AppSe
             )
         }
 
-        private fun writeLine(number: Int, line: SessionReport.Line) {
+        private fun writeLine(number: String, line: SessionReport.Line) {
             row(
                 body,
-                number.toString(),
+                number,
                 line.startsAt.toLocalDate().formatted(),
                 line.startsAt.formattedTime(),
                 context.getString(line.status.labelRes),

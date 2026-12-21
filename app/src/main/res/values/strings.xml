@@ -30,7 +30,8 @@
     <string name="patients_empty">Nenhum paciente encontrado.</string>
     <string name="patient_billing_summary">%1$s · %2$s</string>
     <string name="full_name">Nome completo</string>
-    <string name="birth_date">Nascimento (dd/mm/aaaa)</string>
+    <string name="birth_date">Nascimento</string>
+    <string name="birth_date_input">Nascimento (dd/mm/aaaa)</string>
     <string name="invalid_date">Use o formato dd/mm/aaaa</string>
     <string name="guardian_name">Responsável</string>
     <string name="phone">Telefone</string>

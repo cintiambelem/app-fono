@@ -137,7 +137,7 @@ fun PatientFormScreen(container: AppContainer, patientId: Long, onDone: () -> Un
             FormField(
                 form.birthDate,
                 { viewModel.form = form.copy(birthDate = it) },
-                R.string.birth_date,
+                R.string.birth_date_input,
                 error = R.string.invalid_date.takeIf { showErrors && !form.hasValidBirthDate },
             )
             FormField(form.guardianName, { viewModel.form = form.copy(guardianName = it) }, R.string.guardian_name)

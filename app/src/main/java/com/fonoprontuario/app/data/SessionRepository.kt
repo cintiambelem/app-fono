@@ -103,8 +103,7 @@ class SessionRepository(
         )
 
     private suspend fun modify(id: Long, change: (Session) -> Session) {
-        val session = sessionDao.find(id)?.toDomain() ?: return
-        sessionDao.update(change(session).toEntity())
+        sessionDao.modify(id) { change(it.toDomain()).toEntity() }
         reminderScheduler.scheduleNext()
     }
 }

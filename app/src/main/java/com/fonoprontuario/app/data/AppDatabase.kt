@@ -7,6 +7,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Update
@@ -73,6 +74,12 @@ interface SessionDao {
 
     @Update
     suspend fun update(session: SessionEntity)
+
+    /** Runs in one transaction, so text autosaved in the meantime is not overwritten. */
+    @Transaction
+    suspend fun modify(id: Long, change: (SessionEntity) -> SessionEntity) {
+        find(id)?.let { update(change(it)) }
+    }
 
     @Query("UPDATE sessions SET evolution = :evolution WHERE id = :id")
     suspend fun updateEvolution(id: Long, evolution: String)
